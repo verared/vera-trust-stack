@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { npmReleasePlan, registry } from './npm-release-plan.mjs';
-import { installWithPropagationRetries, waitUntilPublished } from './npm-propagation.mjs';
+import { installWithPropagationRetries, waitForAllPublished } from './npm-propagation.mjs';
 
 const plan = npmReleasePlan();
 const dir = mkdtempSync(join(tmpdir(), 'verared-npm-smoke-'));
@@ -11,7 +11,7 @@ try {
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     private: true, type: 'module', dependencies: Object.fromEntries(plan.map(({ name, version }) => [name, version])),
   }));
-  await Promise.all(plan.map(({ name, version }) => waitUntilPublished(name, version)));
+  await waitForAllPublished(plan);
   const { stdout, stderr } = await installWithPropagationRetries(
     ['install', '--registry', registry, '--prefer-online', '--no-audit', '--no-fund'], { cwd: dir },
   );

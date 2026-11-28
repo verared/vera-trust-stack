@@ -4,8 +4,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { npmReleasePlan, registry } from './npm-release-plan.mjs';
-import { publishAndWait, waitUntilPublished } from './npm-propagation.mjs';
+import { npmReleasePlan } from './npm-release-plan.mjs';
+import { publishBatch } from './npm-publish-batch.mjs';
 
 const [mode, input, ...extra] = process.argv.slice(2);
 const dryRun = mode === '--dry-run' && input === undefined;
@@ -29,26 +29,13 @@ try {
     if (!manifest.includes(`${digest}  ${filename}`)) throw new Error(`Invalid release checksum: ${filename}`);
   }
 
-  for (const { name, version, filename } of plan) {
-    const tag = version.includes('-') ? 'next' : 'latest';
-    if (dryRun) {
+  if (dryRun) {
+    for (const { name, version, filename } of plan) {
+      const tag = version.includes('-') ? 'next' : 'latest';
       console.log(`[dry-run] ${name}@${version} ← ${filename} (public, provenance, dist-tag ${tag})`);
-      continue;
     }
-    const response = await fetch(`${registry}/${encodeURIComponent(name)}/${encodeURIComponent(version)}`, {
-      redirect: 'error', signal: AbortSignal.timeout(20_000), headers: { 'Cache-Control': 'no-cache' },
-    });
-    if (response.ok) {
-      const existing = await response.json();
-      if (existing.name !== name || existing.version !== version) throw new Error(`Unexpected registry metadata for ${name}@${version}`);
-      await waitUntilPublished(name, version);
-      console.log(`[skip] ${name}@${version} already exists`);
-      continue;
-    }
-    if (response.status !== 404) throw new Error(`Cannot check ${name}@${version}: registry returned ${response.status}`);
-    await publishAndWait(name, version, [
-      'publish', join(dir, filename), '--registry', registry, '--access', 'public', '--provenance', '--tag', tag,
-    ]);
+  } else {
+    await publishBatch(plan, dir);
   }
 } finally {
   if (dryRun) rmSync(dir, { recursive: true, force: true });
