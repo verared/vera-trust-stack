@@ -14,13 +14,13 @@
 
 | Area | State | Evidence or open condition |
 |---|---|---|
-| Packages, boundaries and release | `[x]` | [rc.1 published; stable 0.1.0 prepared with eight packages and 18 entrypoints](#phase-1--package-extraction-boundaries-and-release). |
+| Packages, boundaries and release | `[x]` | [Stable 0.1.0 published with eight packages and 18 entrypoints](#phase-1--package-extraction-boundaries-and-release). |
 | Signed-reader verification and egress | `[x]` | [Shared budget, replay checks, 13 real-signature ML-DSA tests](#phase-2--trust-layer-and-network-security); external ML-DSA audit remains open. |
 | APW, Witness Index and federation | `[~]` | [E-10/E-12/E-14/E-15 implementation](#phase-3--identity-witness-index-and-federation); no public fan-out endpoint or independent federation demonstrated. |
 | Composed identity and reputation | `[x]` | [AB-STATIC-01…07 and 117 reputation cases](#phase-4--local-trust-protocol-and-reputation); bounded static scope. |
 | Cloud Images and ATProto | `[x]` | [PNG embedding, external verification and optional handle/DID bridge](#phase-5--optional-image-and-at-protocol-adapters). |
-| Gatekeeper in a real host and B3 | `[~]` | [First consumer integration merged](#phase-6--gatekeeper-in-real-consumers-and-b3); independent operator and deployment evidence remain open. |
-| Registry publication | `[x]` | [rc.1 exact-version registry install verified](#phase-7--npm-registry-publication); stable `latest` publication pending. |
+| Gatekeeper in a real host and B3 | `[~]` | [Typed consumer and B3 admission matrix](#phase-6--gatekeeper-in-real-consumers-and-b3); independent operator and deployment evidence remain open. |
+| Registry publication | `[x]` | [All eight 0.1.0 packages published under latest with Sigstore provenance](#phase-7--npm-registry-publication). |
 | Runtime smoke and CLI | `[x]` | [Public entrypoint probes and installed CLI conformance](#phase-8--runtime-parity-and-cli); broader deployment parity remains open. |
 | Independent review and image transport expansion | `[ ]` | [Reviewed dependency and signer interoperability](#phase-9--independent-security-and-ml-dsa-review); [R2 and non-PNG round trips](#phase-10--image-storage-and-format-expansion). |
 
@@ -36,7 +36,7 @@
 - [v0.1.0-alpha.2](https://github.com/verared/vera-trust-stack/releases/tag/v0.1.0-alpha.2), `cc0b805`, passed **47 Vitest files, 614 tests, one opt-in live DoH test skipped**. `smoke:tarballs` imports all **17 public ESM entrypoints** from installed archives; `smoke:types` tests their emitted declarations under strict `NodeNext` and compiles the typed Gatekeeper consumer. These checks catch packaging and declaration failures that workspace-only tests miss.
 - The [tag workflow](./.github/workflows/release.yml) validates the tag and all package versions, checks the pinned spec and its tarball hash, runs build/boundaries/Vitest/both smokes, then validates seven `.tgz` files against `SHA256SUMS`. Only the publishing job can write the release. Alpha.2 shipped with all eight assets.
 - [v0.1.0-rc.1](https://github.com/verared/vera-trust-stack/releases/tag/v0.1.0-rc.1) ships eight packages and 18 public ESM/NodeNext entrypoints, including the Node-only CLI. A clean `smoke:npm` verified all eight exact versions on the public registry, imported all 18 entrypoints and exercised the CLI help.
-- **v0.1.0 is prepared, not published.** The tag workflow verifies eight tarballs and `SHA256SUMS`, creates a stable GitHub Release and, when configured, publishes to npm with provenance under `latest`. The stable package release retains the normative specification draft `v0.1.0-draft.1` and does not close S4, S6, G5 or the independent-operator gate.
+- **[v0.1.0 is published](https://github.com/verared/vera-trust-stack/releases/tag/v0.1.0).** All eight packages are available on `registry.npmjs.org` under `latest`, with Sigstore provenance. The tag workflow verifies eight tarballs and `SHA256SUMS`, creates a stable GitHub Release and publishes to npm when configured. The stable package release retains the normative specification draft `v0.1.0-draft.1` and does not close S4, S6, G5 or the independent-operator gate.
 
 **Honest limits:** GitHub release archives and Node 24 checks do not demonstrate npm registry publication, Workers/Deno parity or live host integration. The API compile example is not a deployment test.
 
@@ -105,7 +105,7 @@ G4 implements 117 audited cases across REP-01…REP-11, including issuer eligibi
 
 **B3 / ADR 0003:** the [accepted policy](./docs/decisions/ADR-0003-b3-unsigned-readers.md) is implemented and matrix-tested in `admitAutomatedRead`. Only an explicitly public route with `ai_input=allow` and no signature headers can admit an anonymous read, without identity attribution, reputation or billing. Invalid signatures never fall back to anonymous access.
 
-**Consumer evidence:** the first host merged [the Gatekeeper/B3 runtime integration](https://github.com/geroiloyola/portaless/pull/137) and [migrated seven runtime libraries to registry-pinned rc.1](https://github.com/geroiloyola/portaless/pull/139). These are records of consumer code integration; they do not establish live enforcement, independent conformance or a second operator.
+**Consumer evidence:** the [typed Gatekeeper consumer](./scripts/fixtures/gatekeeper.mts) and [B3 admission matrix](./tests/unit/webbotauth-verify.test.ts) provide repository-owned integration examples and executable policy evidence. They do not establish live enforcement, independent conformance or an independently operated deployment. No particular consumer host is required.
 
 **Honest limits:** the example type-checks but does not deploy a policy or a host. Consumers must wire the admission API to their trusted route classification and still authorize verified readers and enforce settlement.
 
@@ -115,7 +115,7 @@ G4 implements 117 audited cases across REP-01…REP-11, including issuer eligibi
 
 **Goal:** make one coherent package version independently installable through `npmjs.com`.
 
-**Status:** `[x]` All eight `0.1.0-rc.1` packages passed the exact-version install from `registry.npmjs.org`. The tag workflow publishes verified tarballs with provenance in dependency order: `net`, `apw`, `local-trust`, `reputation`, `trust-layer`, `cloud-images`, `identity-atproto`, `cli`. Prereleases use `next`; the stable `0.1.0` cut selects `latest`. `smoke:npm` waits for all exact versions to appear and retries install on propagation errors; the stable registry run awaits publication.
+**Status:** `[x]` All eight stable `0.1.0` packages are published on `registry.npmjs.org` under `latest`, with Sigstore provenance: `@verared/net`, `@verared/apw`, `@verared/local-trust`, `@verared/reputation`, `@verared/trust-layer`, `@verared/cloud-images`, `@verared/identity-atproto` and `@verared/cli`. The registry exposes provenance attestations and integrity metadata for each exact version. The tag workflow publishes verified tarballs in that dependency order. Prereleases use `next`; stable releases use `latest`. `smoke:npm` waits for all exact versions to appear, retries install on propagation errors, imports all 18 entrypoints and checks CLI help.
 
 **Honest limits:** a local tarball override can hide missing registry packages or version metadata. A release tag does not prove registry availability.
 
@@ -161,4 +161,4 @@ G4 implements 117 audited cases across REP-01…REP-11, including issuer eligibi
 | Pluggable provider interfaces for external anchors or timestamps | `GATED` | A concrete use case, approved opt-in v0.2 profile, reviewed trust and failure rules, and independent schemas/vectors and provider-verification tests. Candidate providers such as `@verared/gerarion-time` or `@verared/gus` would remain separate and Web-API pure. The v0.1 core must not import a provider or change its wire bytes or primitives. |
 | Host product and monetization services | `OUT OF CORE` | Keep in consumer projects; an independent interface may be justified only by demonstrated interoperable demand. |
 
-_Editorial provenance: [source roadmap](https://github.com/geroiloyola/portaless/blob/main/ROADMAP.md), especially the conformance, witness/federation, security, adapter and release-evidence decisions. Historical finding IDs identify the origin of the engineering work; Verared delivery status is based on these packages, tests and release artifacts._
+_Historical finding IDs identify the origin of the engineering work; Verared delivery status is based on this repository's packages, tests and release artifacts, independently of consumer host roadmaps._
