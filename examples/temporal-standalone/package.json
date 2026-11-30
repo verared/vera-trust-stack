@@ -1,0 +1,16 @@
+{
+  "name": "temporal-standalone-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Standalone, host-neutral example: offline verification of sealed and anchored temporal sidecars via @verared/trust-layer/temporal + @verared/gerarion-time.",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@verared/gerarion-time": "^0.2.0",
+    "@verared/trust-layer": "^0.1.0"
+  }
+}

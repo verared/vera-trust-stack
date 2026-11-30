@@ -56,6 +56,7 @@ const PACKAGES = [
       ['src/billing/index.ts', 'dist/billing/index.js'],
       ['src/ledger/index.ts', 'dist/ledger/index.js'],
       ['src/net/index.ts', 'dist/net/index.js'],
+      ['src/temporal/index.ts', 'dist/temporal/index.js'],
     ],
     forbidNodeBuiltins: [],
   },
@@ -63,7 +64,7 @@ const PACKAGES = [
     dir: 'cloud-images',
     name: '@verared/cloud-images',
     platform: 'neutral',
-    entries: [['src/index.ts', 'dist/index.js']],
+    entries: [['src/index.ts', 'dist/index.js'], ['src/temporal/index.ts', 'dist/temporal/index.js']],
     forbidNodeBuiltins: [],
   },
   {
