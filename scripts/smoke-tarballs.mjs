@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Apache-2.0. Packs all 7 @verared/* tarballs and verifies external consumer installation & ESM imports
+// Apache-2.0. Packs all 8 @verared/* tarballs and verifies external consumer installation & ESM imports
 // without querying registry.npmjs.org for any @verared/* package.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -86,12 +86,14 @@ try {
   const smokeScript = `
     import * as net from '@verared/net';
     import * as apw from '@verared/apw';
+    import * as apwTemporal from '@verared/apw/temporal';
     import * as apwFull from '@verared/apw/full';
     import * as apwResolver from '@verared/apw/resolver';
     import * as apwDid from '@verared/apw/did-apw';
     import * as apwScoring from '@verared/apw/scoring';
     import * as apwFed from '@verared/apw/federation';
     import * as localTrust from '@verared/local-trust';
+    import * as ltTemporal from '@verared/local-trust/temporal';
     import * as reputation from '@verared/reputation';
     import * as trustLayer from '@verared/trust-layer';
     import * as tlSiteTrust from '@verared/trust-layer/site-trust';
@@ -106,7 +108,7 @@ try {
     import * as cli from '@verared/cli';
 
     const mods = {
-      net, apw, apwFull, apwResolver, apwDid, apwScoring, apwFed,
+      net, apw, apwTemporal, ltTemporal, apwFull, apwResolver, apwDid, apwScoring, apwFed,
       localTrust, reputation, trustLayer, tlSiteTrust, tlPolicy,
       tlBilling, tlLedger, tlNet, tlTemporal, cloudImages, ciTemporal, identityAtproto, cli,
     };
@@ -121,6 +123,8 @@ try {
     if (typeof tlSiteTrust.InMemorySiteTrustScoreStore !== 'function') throw new Error('Missing tlSiteTrust.InMemorySiteTrustScoreStore');
     if (typeof tlTemporal.verifyArtifactTemporal !== 'function') throw new Error('Missing tlTemporal.verifyArtifactTemporal');
     if (typeof ciTemporal.verifyImageTemporal !== 'function') throw new Error('Missing ciTemporal.verifyImageTemporal');
+    if (typeof apwTemporal.verifyApwTemporal !== 'function') throw new Error('Missing apwTemporal.verifyApwTemporal');
+    if (typeof ltTemporal.diagnoseLocalTrustTemporal !== 'function') throw new Error('Missing ltTemporal.diagnoseLocalTrustTemporal');
     console.log('[smoke-tarballs] Imported and verified all ' + Object.keys(mods).length + ' public ESM entrypoints from tarballs OK.');
   `;
   writeFileSync(join(consumerDir, 'smoke.mjs'), smokeScript, 'utf8');

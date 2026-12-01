@@ -39,7 +39,7 @@ beforeEach(() => {
         process.exit(9);
       }
     } else if (args[0] === 'view') {
-      process.stdout.write('0.1.0\\n');
+      process.stdout.write('${plan[0].version}\\n');
     } else process.exit(77);
   `);
   chmodSync(npm, 0o755);
@@ -73,7 +73,7 @@ it('exits nonzero on a real failed publish subprocess and never publishes its de
   const result = run({ TEST_PUBLISH_FAIL: 'verared-local-trust-' });
   expect(result.error).toBeUndefined();
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain('@verared/local-trust@0.1.0');
+  expect(result.stderr).toContain(`@verared/local-trust@${plan[2].version}`);
   expect(result.stderr).toContain('publication denied');
   expect(events()).toHaveLength(3);
   expect(events().every(([command]) => command === 'publish')).toBe(true);
@@ -84,7 +84,7 @@ it('exits nonzero rather than accepting visibility after the propagation deadlin
   const result = run({ TEST_LATE_CLOCK: 'true' });
   expect(result.error).toBeUndefined();
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain('@verared/net@0.1.0');
+  expect(result.stderr).toContain(`@verared/net@${plan[0].version}`);
   expect(result.stderr).toContain('after 300 seconds');
   expect(result.stdout).not.toContain('[visible]');
 });

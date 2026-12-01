@@ -12,7 +12,7 @@ const entries = packages.flatMap((dir) => {
   return Object.entries(pkg.exports).map(([subpath, { import: target }]) => ({
     name: subpath === '.' ? pkg.name : `${pkg.name}/${subpath.slice(2)}`,
     url: new URL(`../packages/${dir}/${target}`, import.meta.url).href,
-    nodeOnly: pkg.name === '@verared/local-trust' || pkg.name === '@verared/cli',
+    nodeOnly: (pkg.name === '@verared/local-trust' && subpath !== './temporal') || pkg.name === '@verared/cli',
   }));
 });
 const denoCheck = spawnSync('deno', ['--version'], { encoding: 'utf8' });
@@ -23,7 +23,45 @@ if (denoCheck.error?.code === 'ENOENT') {
 const deno = denoCheck.status === 0;
 
 const apw = entries.find(({ name }) => name === '@verared/apw').url;
-function probe(url) {
+const temporalBundle = JSON.parse(readFileSync(new URL('../examples/temporal-standalone/fixtures/anchored-bundle.json', import.meta.url), 'utf8'));
+function temporalProbe(name) {
+  if (!['@verared/apw/temporal', '@verared/local-trust/temporal'].includes(name)) return '';
+  return `
+  const b = ${JSON.stringify(temporalBundle)};
+  const bytes = h => Uint8Array.from(h.match(/../g) ?? [], x => parseInt(x, 16));
+  const instant = v => v === null ? null : { seconds: BigInt(v.seconds), nanos: v.nanos };
+  const input = {
+    subject: b.sidecar.subject, artifactBytes: bytes(b.artifactHex), temporalSidecar: b.sidecar,
+    gstReceipt: bytes(b.gstReceiptHex), anchorProof: bytes(b.anchorProofHex), policy: b.policy,
+    trustedRoots: {
+      issuers: b.trustedRoots.issuers.map(r => ({ ...r, validFrom: instant(r.validFrom), validUntil: instant(r.validUntil), revokedAt: instant(r.revokedAt) })),
+      witnesses: b.trustedRoots.witnesses.map(w => ({ id: w.id, ed25519PublicKey: bytes(w.ed25519PublicKeyHex), validFrom: instant(w.validFrom), validUntil: instant(w.validUntil), revokedAt: instant(w.revokedAt) })),
+    },
+    tcjTable: { ...b.tcjTable, validUntilUnixSeconds: BigInt(b.tcjTable.validUntilUnixSeconds), entries: b.tcjTable.entries.map(e => ({ ...e, fromUnixSeconds: BigInt(e.fromUnixSeconds) })) },
+    evaluationTimeUtc: { unixSeconds: BigInt(b.evaluationTimeUtcSeconds), nanos: 0 },
+  };
+  const verify = async value => {
+    if (entry.verifyApwTemporal) return entry.verifyApwTemporal(value);
+    const local = Object.freeze({ ok: false, result: Object.freeze({ resourceGrant: false }) });
+    const result = await entry.diagnoseLocalTrustTemporal({ local, handoff: { subject: value.subject, packageBytes: value.artifactBytes }, temporal: value });
+    if (result.local !== local || result.local.ok || result.local.result.resourceGrant) throw new Error('Local trust was promoted');
+    return result.temporal;
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () => { throw new Error('Offline temporal verification attempted network I/O'); };
+  try {
+    const anchored = await verify(input);
+    if (anchored.verdict !== 'anchored' || !anchored.overall_trusted || anchored.clock_state !== 'VERIFIED') throw new Error('Anchored verification failed: ' + JSON.stringify(anchored));
+    const required = await verify({ ...input, anchorProof: null });
+    if (required.accepted || required.code !== 'ANCHOR_REQUIRED') throw new Error('Anchor requirement bypassed');
+    const sealed = await verify({ ...input, anchorProof: null, policy: { ...input.policy, require: 'sealed' } });
+    if (sealed.verdict !== 'sealed' || !sealed.accepted || sealed.overall_trusted) throw new Error('Sealed trust elevated');
+    const invalid = await verify({ ...input, anchorProof: new TextEncoder().encode('{}'), policy: { ...input.policy, require: 'sealed' } });
+    if (invalid.accepted || invalid.overall_trusted) throw new Error('Invalid anchor ignored');
+  } finally { globalThis.fetch = originalFetch; }
+  `;
+}
+function probe(url, name) {
   return `import * as entry from ${JSON.stringify(url)};
 import { jcs, verifySiteJws } from ${JSON.stringify(apw)};
 async function run() {
@@ -38,12 +76,13 @@ async function run() {
   const publicKeyJwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
   const result = await verifySiteJws(h + '.' + p + '.' + encode(new Uint8Array(sig)), publicKeyJwk, { kid: 'fixture', typ });
   if (!result.ok) throw new Error('APW signature verification failed: ' + result.reason);
+  ${temporalProbe(name)}
 }`;
 }
 
 const workers = [];
 for (const [i, entry] of entries.entries()) {
-  const source = probe(entry.url);
+  const source = probe(entry.url, entry.name);
   execFileSync(process.execPath, ['--input-type=module', '-e', source + '\nawait run();'], { cwd: root, stdio: 'pipe' });
   if (entry.nodeOnly) continue;
   if (deno) execFileSync('deno', ['eval', '--node-modules-dir=manual', source + '\nawait run();'], { cwd: root, stdio: 'pipe' });
@@ -56,6 +95,9 @@ for (const [i, entry] of entries.entries()) {
     metafile: true, logLevel: 'silent',
   });
   const compat = Object.values(bundled.metafile.outputs).some((out) => out.imports.some(({ path }) => isBuiltin(path)));
+  if (['@verared/apw/temporal', '@verared/local-trust/temporal'].includes(entry.name) && compat) {
+    throw new Error(`${entry.name} must be portable without Node builtins`);
+  }
   workers.push({ entry, compat, options: { name: `w${i}`, modules: true, script: bundled.outputFiles[0].text,
     compatibilityDate: '2025-04-01', compatibilityFlags: compat ? ['nodejs_compat'] : [] } });
 }

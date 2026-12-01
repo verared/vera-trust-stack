@@ -91,8 +91,8 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
       if (spec.includes('/packages/') || /(?:\.\.\/)+[^/]+\/src\//.test(spec)) {
         fail(`Deep packages/*/src/ import in ${rel}: ${spec}`);
       }
-      if (dir === 'net' && isNodeImport(spec)) {
-        fail(`Forbidden node:* import in Web-API pure @verared/net (${rel}): ${spec}`);
+      if ((dir === 'net' || dir === 'apw-resolver' || (dir === 'ltp-engine' && rel.includes('/temporal/'))) && isNodeImport(spec)) {
+        fail(`Forbidden node:* import in Web-API pure ${meta.name} surface (${rel}): ${spec}`);
       }
       const pkgBase = spec.startsWith('@verared/') ? spec.split('/').slice(0, 2).join('/') : null;
       if (pkgBase && NAME_TO_DIR.has(pkgBase)) {
@@ -118,7 +118,9 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
 
 // Check each deployable graph, resolving workspace references to sources for the source checks.
 for (const rel of ['packages/net/src/index.ts', 'packages/apw-resolver/src/standalone.ts',
-  'packages/net/dist/index.js', 'packages/apw-resolver/dist/standalone.js']) {
+  'packages/net/dist/index.js', 'packages/apw-resolver/dist/standalone.js',
+  'packages/apw-resolver/src/temporal/index.ts', 'packages/apw-resolver/dist/temporal/index.js',
+  'packages/ltp-engine/src/temporal/index.ts', 'packages/ltp-engine/dist/temporal/index.js']) {
   try {
     const graph = await build({
       absWorkingDir: root, entryPoints: [rel], format: 'esm', bundle: true,

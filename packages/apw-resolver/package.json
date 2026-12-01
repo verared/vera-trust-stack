@@ -1,6 +1,6 @@
 {
   "name": "@verared/apw",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Protocol APW resolver, did:apw identity/history verification, scoring primitives, and federation helpers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -17,6 +17,10 @@
     ".": {
       "types": "./dist/standalone.d.ts",
       "import": "./dist/standalone.js"
+    },
+    "./temporal": {
+      "types": "./dist/temporal/index.d.ts",
+      "import": "./dist/temporal/index.js"
     },
     "./full": {
       "types": "./dist/index.d.ts",
@@ -48,7 +52,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/net": "0.1.0",
+    "@verared/gerarion-time": "^0.2.0",
+    "@verared/net": "0.2.0",
     "canonicalize": "^2.0.0"
   }
 }

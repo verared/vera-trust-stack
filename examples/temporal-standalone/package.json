@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@verared/gerarion-time": "^0.2.0",
-    "@verared/trust-layer": "^0.1.0"
+    "@verared/trust-layer": "^0.2.0"
   }
 }

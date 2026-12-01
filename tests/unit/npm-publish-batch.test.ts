@@ -87,7 +87,7 @@ it('aborts at a failed publication without publishing dependents or reporting vi
   const log = vi.fn();
   await expect(publishBatch(plan, '/assets', {
     fetch: async () => absent(), publish: (name, version, args) => publishPackage(name, version, args, { npm }), wait, log,
-  })).rejects.toThrow('Batch publication failed for @verared/apw@0.1.0');
+  })).rejects.toThrow(`Batch publication failed for @verared/apw@${plan[1].version}`);
   expect(npm).toHaveBeenCalledTimes(2);
   expect(wait).not.toHaveBeenCalled();
   expect(log).not.toHaveBeenCalled();
@@ -97,7 +97,7 @@ it('fails the complete batch when one exact version never propagates within 300 
   vi.useFakeTimers();
   const npm = vi.fn(async (args) => {
     if (args[1].startsWith('@verared/local-trust@')) throw Object.assign(new Error('missing'), { stderr: 'npm error code E404' });
-    return { stdout: '0.1.0\n' };
+    return { stdout: `${plan[0].version}\n` };
   });
   const log = vi.fn();
   const batch = publishBatch(plan, '/assets', {
@@ -106,7 +106,7 @@ it('fails the complete batch when one exact version never propagates within 300 
       ...options, npm, now: () => Date.now(), pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     }),
   });
-  const rejected = expect(batch).rejects.toThrow('@verared/local-trust@0.1.0');
+  const rejected = expect(batch).rejects.toThrow(`@verared/local-trust@${plan[2].version}`);
   await vi.advanceTimersByTimeAsync(300_000);
   await rejected;
   expect(log).not.toHaveBeenCalled();

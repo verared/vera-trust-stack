@@ -1,6 +1,6 @@
 {
   "name": "@verared/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Node command-line verification of APW identities and specification vectors.",
   "type": "module",
   "license": "Apache-2.0",
@@ -32,8 +32,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/apw": "0.1.0",
+    "@verared/apw": "0.2.0",
     "@verared/gerarion-time": "^0.2.0",
-    "@verared/trust-layer": "0.1.0"
+    "@verared/trust-layer": "0.2.0"
   }
 }
