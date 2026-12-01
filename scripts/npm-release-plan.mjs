@@ -3,6 +3,10 @@ import { releaseVersion } from './release-version.mjs';
 
 export const registry = 'https://registry.npmjs.org';
 
+// Paquetes @verared/* externos publicados desde OTROS repos (no son paquetes
+// workspace de este monorepo y no se publican en este release).
+const EXTERNAL_VERARED = new Set(['@verared/gerarion-time']);
+
 export function npmReleasePlan() {
   const { version, packages } = releaseVersion();
   const manifests = new Map(packages.map((dir) => {
@@ -17,7 +21,7 @@ export function npmReleasePlan() {
     if (!manifest) throw new Error(`Missing ${name}`);
     for (const deps of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
       for (const [dep, constraint] of Object.entries(deps ?? {})) {
-        if (dep.startsWith('@verared/') && (!seen.has(dep) || constraint !== version)) {
+        if (dep.startsWith('@verared/') && !EXTERNAL_VERARED.has(dep) && (!seen.has(dep) || constraint !== version)) {
           throw new Error(`${name}: ${dep}@${constraint} must be an earlier workspace package at ${version}`);
         }
       }

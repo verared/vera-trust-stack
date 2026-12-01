@@ -4,7 +4,9 @@
   "description": "APW-signed image metadata sidecars, PNG chunk verification, and storage ports.",
   "type": "module",
   "license": "Apache-2.0",
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "Gerardo Loyola",
   "repository": {
     "type": "git",
@@ -17,6 +19,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./temporal": {
+      "types": "./dist/temporal/index.d.ts",
+      "import": "./dist/temporal/index.js"
     }
   },
   "files": [
@@ -28,6 +34,8 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/apw": "0.1.0"
+    "@verared/apw": "0.1.0",
+    "@verared/gerarion-time": "^0.2.0",
+    "@verared/trust-layer": "0.1.0"
   }
 }

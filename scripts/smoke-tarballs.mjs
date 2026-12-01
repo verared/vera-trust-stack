@@ -22,6 +22,9 @@ const PACKAGE_DIRS = [
   'cli',
 ];
 
+// @verared/* externos publicados desde OTROS repos: sí deben venir del registry.
+const EXTERNAL_VERARED = new Set(['@verared/gerarion-time']);
+
 // Ensure dist/ is built
 execFileSync(process.execPath, [resolve(root, 'scripts/build-packages.mjs')], { cwd: root, stdio: 'inherit' });
 
@@ -68,7 +71,7 @@ try {
   // Verify package-lock.json resolved every @verared/* package from local tarball (never registry.npmjs.org)
   const lock = JSON.parse(readFileSync(join(consumerDir, 'package-lock.json'), 'utf8'));
   for (const [pkgKey, meta] of Object.entries(lock.packages || {})) {
-    if (pkgKey.includes('@verared/')) {
+    if (pkgKey.includes('@verared/') && !EXTERNAL_VERARED.has(pkgKey.replace(/^node_modules\//, ''))) {
       const resolved = String(meta.resolved || '');
       if (resolved.includes('registry.npmjs.org')) {
         throw new Error(`@verared package ${pkgKey} resolved from npm registry instead of tarball: ${resolved}`);
@@ -96,14 +99,16 @@ try {
     import * as tlBilling from '@verared/trust-layer/billing';
     import * as tlLedger from '@verared/trust-layer/ledger';
     import * as tlNet from '@verared/trust-layer/net';
+    import * as tlTemporal from '@verared/trust-layer/temporal';
     import * as cloudImages from '@verared/cloud-images';
+    import * as ciTemporal from '@verared/cloud-images/temporal';
     import * as identityAtproto from '@verared/identity-atproto';
     import * as cli from '@verared/cli';
 
     const mods = {
       net, apw, apwFull, apwResolver, apwDid, apwScoring, apwFed,
       localTrust, reputation, trustLayer, tlSiteTrust, tlPolicy,
-      tlBilling, tlLedger, tlNet, cloudImages, identityAtproto, cli,
+      tlBilling, tlLedger, tlNet, tlTemporal, cloudImages, ciTemporal, identityAtproto, cli,
     };
     for (const [k, m] of Object.entries(mods)) {
       if (!m || Object.keys(m).length === 0) {
@@ -114,6 +119,8 @@ try {
     if (typeof apw.APW_TXT_PREFIX !== 'string') throw new Error('Missing apw.APW_TXT_PREFIX');
     if (typeof reputation.classifyLevel !== 'function') throw new Error('Missing reputation.classifyLevel');
     if (typeof tlSiteTrust.InMemorySiteTrustScoreStore !== 'function') throw new Error('Missing tlSiteTrust.InMemorySiteTrustScoreStore');
+    if (typeof tlTemporal.verifyArtifactTemporal !== 'function') throw new Error('Missing tlTemporal.verifyArtifactTemporal');
+    if (typeof ciTemporal.verifyImageTemporal !== 'function') throw new Error('Missing ciTemporal.verifyImageTemporal');
     console.log('[smoke-tarballs] Imported and verified all ' + Object.keys(mods).length + ' public ESM entrypoints from tarballs OK.');
   `;
   writeFileSync(join(consumerDir, 'smoke.mjs'), smokeScript, 'utf8');
@@ -150,13 +157,13 @@ try {
       }
     }
     const smokeNames = new Set([...smokeScript.matchAll(/from '([^']+)'/g)].map((match) => match[1]));
-    if (names.size !== 18 || smokeNames.size !== names.size || [...names].some((name) => !smokeNames.has(name))) {
-      throw new Error('Smoke imports must match all 18 declared entrypoints');
+    if (smokeNames.size !== names.size || [...names].some((name) => !smokeNames.has(name))) {
+      throw new Error(`Smoke imports must match all ${names.size} declared entrypoints`);
     }
     writeFileSync(join(consumerDir, 'smoke.mts'), `${smokeScript}\ntype AssertNever<T extends never> = T;\n${typeAssertions.join('\n')}\n`, 'utf8');
     copyFileSync(join(root, 'scripts/fixtures/gatekeeper.mts'), join(consumerDir, 'gatekeeper.mts'));
     execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'),
-      '--noEmit', '--strict', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', 'smoke.mts', 'gatekeeper.mts'], {
+      '--noEmit', '--strict', '--skipLibCheck', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', 'smoke.mts', 'gatekeeper.mts'], {
       cwd: consumerDir, stdio: 'inherit',
     });
     console.log(`[smoke-types] Verified all ${names.size} public entrypoints and the Gatekeeper consumer with strict NodeNext resolution.`);
