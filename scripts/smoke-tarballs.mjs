@@ -167,7 +167,7 @@ try {
     writeFileSync(join(consumerDir, 'smoke.mts'), `${smokeScript}\ntype AssertNever<T extends never> = T;\n${typeAssertions.join('\n')}\n`, 'utf8');
     copyFileSync(join(root, 'scripts/fixtures/gatekeeper.mts'), join(consumerDir, 'gatekeeper.mts'));
     execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'),
-      '--noEmit', '--strict', '--skipLibCheck', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', 'smoke.mts', 'gatekeeper.mts'], {
+      '--noEmit', '--strict', '--module', 'NodeNext', '--moduleResolution', 'NodeNext', '--target', 'ES2022', 'smoke.mts', 'gatekeeper.mts'], {
       cwd: consumerDir, stdio: 'inherit',
     });
     console.log(`[smoke-types] Verified all ${names.size} public entrypoints and the Gatekeeper consumer with strict NodeNext resolution.`);

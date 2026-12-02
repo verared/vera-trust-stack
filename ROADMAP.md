@@ -26,6 +26,39 @@
 
 ## Release history and evidence
 
+### v0.2.0 — Published opt-in temporal diagnostics
+
+- [x] [Release v0.2.0](https://github.com/verared/vera-trust-stack/releases/tag/v0.2.0),
+  merged via PR #13 (`527e4af`), publishes all eight packages at `0.2.0`.
+  Exact versions and `dist.integrity` were independently queried from the public
+  npm registry on 2026-12-01: net, apw, local-trust, reputation, trust-layer,
+  cloud-images, identity-atproto and cli. The ninth ecosystem package,
+  `@verared/gerarion-time@0.2.0`, is published from its separate repository.
+- [x] The temporal specification draft was merged in the specification repository
+  via PR #5 (`24a67c2`); this is not approval of a new normative standard.
+- [x] 22 ESM/type entrypoints include opt-in `trust-layer/temporal`,
+  `cloud-images/temporal`, `apw/temporal` and `local-trust/temporal`, CLI temporal
+  bundle verification and the standalone offline example. The v0.1 wire contract,
+  DNS `anchoredSeq`, package expiry, TTLs and key windows remain unchanged.
+- [x] `sealed` never establishes a trusted clock. Only a valid `anchored` result
+  with `clock_state: VERIFIED` may set temporal `overall_trusted`; it never grants
+  access or upgrades a failed local verification. Local-trust core remains
+  Node-only; both new temporal subpaths are portable Web-API graphs.
+- [x] [Declaration compatibility](./docs/TYPES-COMPATIBILITY.md): TypeScript
+  5.7.3 checks all 22 installed entrypoints and the Gatekeeper fixture without
+  `skipLibCheck`. Neither the published temporal package nor v0.1 APIs are rewritten.
+- [ ] Independent external cryptographic audit, live independently operated
+  witnesses, atomic replay admission and broader deployed-runtime evidence.
+
+### v0.3 — Design horizon, not an implementation authorization
+
+- [ ] Specify optional hash-based SLH-DSA agility with bounded envelopes and
+  fail-closed algorithm/profile negotiation, without changing v0.1/v0.2 bytes.
+- [ ] Define independent k-of-n witness policy, window intersection, key rotation
+  and revocation before implementing live `WitnessTransport` or claiming quorum.
+- [ ] Review threat model and independent-verifier evidence before production
+  security claims; a design RFC does not close the audit or operator gates.
+
 ### Phase 1 — Package extraction, boundaries and release
 
 **Goal:** make the reference implementation independently installable, with reproducible boundaries and releases (structural findings E-06 and E-07).
@@ -151,7 +184,7 @@ G4 implements 117 audited cases across REP-01…REP-11, including issuer eligibi
 
 **Exit criterion:** show an external R2 round trip through the public store contract, including rejected writes and integrity failures, and signed/original byte round trips plus tampering tests for each claimed format. Keep R2 credentials and operations outside the portable core.
 
-## Classified backlog and v0.2 horizon
+## Classified backlog and v0.3 horizon
 
 | Direction | Class | Condition to move |
 |---|---|---|

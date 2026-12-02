@@ -1,7 +1,7 @@
 # temporal-standalone (ejemplo mínimo, neutral)
 
-Ejemplo ejecutable y autocontenido (Node >= 24, sin ninguna referencia a
-Portaless ni a ningún host) que verifica **offline** dos bundles de sidecar
+Ejemplo ejecutable y autocontenido (Node >= 24, independiente de hosts)
+que verifica **offline** dos bundles de sidecar
 temporal del perfil v0.2:
 
 - `fixtures/sealed-bundle.json` — snapshot finalizado del ledger sellado

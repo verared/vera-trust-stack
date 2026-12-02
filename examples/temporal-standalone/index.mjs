@@ -1,4 +1,4 @@
-// Standalone, host-neutral example (Node >= 24, no Portaless references):
+// Standalone, host-neutral example (Node >= 24):
 // verifies one `sealed` and one `anchored` temporal sidecar bundle offline,
 // consuming @verared/trust-layer/temporal (adapter) + @verared/gerarion-time
 // (crypto core, root export "."). Fail-closed: exits non-zero on any surprise.
