@@ -1,6 +1,6 @@
 {
   "name": "vera-trust-stack",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Vera Trust Stack monorepo: APW, Local Trust Protocol, SVRI/HSVR, neutral Trust Layer, Cloud Images, and ATProto Identity (Apache-2.0).",
   "private": true,
   "type": "module",
@@ -18,8 +18,7 @@
   },
   "scripts": {
     "build": "node scripts/build-packages.mjs",
-    "test": "vitest run && node --test packages/gerarion-time/test/pack.test.mjs packages/gerarion-time/test/pure.test.mjs packages/gerarion-time/test/spec-v02-profile.test.mjs",
-    "test:gerarion-time:oracle": "node --test packages/gerarion-time/test/*.test.mjs",
+    "test": "vitest run",
     "check:boundaries": "node scripts/check-stack-boundaries.mjs",
     "smoke:tarballs": "node scripts/smoke-tarballs.mjs",
     "smoke:types": "node scripts/smoke-tarballs.mjs --types",

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Apache-2.0. Packs all 9 @verared/* tarballs and verifies external consumer installation & ESM imports
-// without querying registry.npmjs.org for any @verared/* package.
+// Apache-2.0. Packs all 8 @verared/* trust-package tarballs and verifies external consumer
+// installation & ESM imports without querying registry.npmjs.org for any workspace
+// @verared/* package. @verared/gerarion-time is an external dependency (verared/gerarion)
+// and is intentionally resolved from the registry.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +14,6 @@ const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const checkTypes = process.argv.includes('--types');
 
 const PACKAGE_DIRS = [
-  'gerarion-time',
   'net',
   'apw-resolver',
   'ltp-engine',
@@ -24,8 +25,8 @@ const PACKAGE_DIRS = [
 ];
 
 // @verared/* externos publicados desde OTROS repos: sí deben venir del registry.
-// (Ninguno actualmente: @verared/gerarion-time se absorbió como workspace en M-07.)
-const EXTERNAL_VERARED = new Set([]);
+// @verared/gerarion-time vive exclusivamente en verared/gerarion (frontera Tiempo/Confianza, M-07b).
+const EXTERNAL_VERARED = new Set(['@verared/gerarion-time']);
 
 // Ensure dist/ is built
 execFileSync(process.execPath, [resolve(root, 'scripts/build-packages.mjs')], { cwd: root, stdio: 'inherit' });
@@ -86,7 +87,6 @@ try {
 
   // Smoke-import every public entrypoint in pure Node ESM (no TypeScript stripping)
   const smokeScript = `
-    import * as gerarionTime from '@verared/gerarion-time';
     import * as net from '@verared/net';
     import * as apw from '@verared/apw';
     import * as apwTemporal from '@verared/apw/temporal';
@@ -111,7 +111,7 @@ try {
     import * as cli from '@verared/cli';
 
     const mods = {
-      gerarionTime, net, apw, apwTemporal, ltTemporal, apwFull, apwResolver, apwDid, apwScoring, apwFed,
+      net, apw, apwTemporal, ltTemporal, apwFull, apwResolver, apwDid, apwScoring, apwFed,
       localTrust, reputation, trustLayer, tlSiteTrust, tlPolicy,
       tlBilling, tlLedger, tlNet, tlTemporal, cloudImages, ciTemporal, identityAtproto, cli,
     };
@@ -120,8 +120,6 @@ try {
         throw new Error('Empty module exports for ' + k);
       }
     }
-    if (typeof gerarionTime.verifyGstV2Offline !== 'function') throw new Error('Missing gerarionTime.verifyGstV2Offline');
-    if (typeof gerarionTime.quickVerify !== 'function') throw new Error('Missing gerarionTime.quickVerify');
     if (typeof net.OperationBudget !== 'function') throw new Error('Missing net.OperationBudget');
     if (typeof apw.APW_TXT_PREFIX !== 'string') throw new Error('Missing apw.APW_TXT_PREFIX');
     if (typeof reputation.classifyLevel !== 'function') throw new Error('Missing reputation.classifyLevel');

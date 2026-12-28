@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Gate (a) — tag must equal root version and all 9 package versions
+      - name: Gate (a) — tag must equal root version and all 8 package versions
         id: version
         run: node scripts/release-version.mjs "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - name: Read pinned specification commit
@@ -49,14 +49,14 @@ jobs:
         env:
           VERARED_SPEC_DIR: ${{ github.workspace }}/.spec-pin-checkout/spec
       - run: npm run smoke:types
-      - name: Pack and verify exactly nine tarballs
+      - name: Pack and verify exactly eight tarballs
         shell: bash
         run: |
           npm run pack:release -- "$RUNNER_TEMP/release-assets"
           cd "$RUNNER_TEMP/release-assets"
           tarballs=( *.tgz )
-          test "${#tarballs[@]}" = 9
-          test "$(wc -l < SHA256SUMS)" = 9
+          test "${#tarballs[@]}" = 8
+          test "$(wc -l < SHA256SUMS)" = 8
           diff <(printf '%s\n' "${tarballs[@]}" | sort) <(cut -d ' ' -f 3 SHA256SUMS | sort)
           sha256sum -c --strict SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -92,7 +92,7 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "${options[@]}"
           fi
           gh release upload "$GITHUB_REF_NAME" ./*.tgz ./SHA256SUMS --clobber
-      - name: Fail-closed verification of the 10 release assets (9 .tgz + SHA256SUMS)
+      - name: Fail-closed verification of the 9 release assets (8 .tgz + SHA256SUMS)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

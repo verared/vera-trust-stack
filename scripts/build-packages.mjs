@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Apache-2.0. Compiles the @verared/* packages to ESM and declarations in topological order.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeDeclarations } from './normalize-declarations.mjs';
@@ -11,17 +11,6 @@ const tscBin = resolve(root, 'node_modules/typescript/bin/tsc');
 const esbuildBin = resolve(root, 'node_modules/esbuild/bin/esbuild');
 
 const PACKAGES = [
-  {
-    dir: 'gerarion-time',
-    name: '@verared/gerarion-time',
-    // L0 temporal layer, absorbed from verared/gerarion (Apache-2.0). Built with a
-    // full NodeNext tsc emit (per-module dist layout, like the upstream package its
-    // consumers already use) instead of esbuild bundling: src/core.mjs is the vendored
-    // verbatim deterministic core and must ship as dist/core.mjs next to dist/core.d.mts.
-    tscFullEmit: true,
-    entries: [],
-    forbidNodeBuiltins: [],
-  },
   {
     dir: 'net',
     name: '@verared/net',
@@ -100,31 +89,6 @@ for (const pkg of PACKAGES) {
   const distDir = resolve(pkgDir, 'dist');
   rmSync(distDir, { recursive: true, force: true });
   mkdirSync(distDir, { recursive: true });
-
-  if (pkg.tscFullEmit) {
-    // 1. Full NodeNext emit (JS + declarations, per-module layout).
-    execFileSync(process.execPath, [tscBin, '-p', 'tsconfig.build.json'], {
-      cwd: pkgDir,
-      stdio: 'inherit',
-    });
-    // 2. Ship the vendored verbatim core next to its hand-written declarations.
-    copyFileSync(resolve(pkgDir, 'src/core.mjs'), resolve(distDir, 'core.mjs'));
-    copyFileSync(resolve(pkgDir, 'src/core.d.mts'), resolve(distDir, 'core.d.mts'));
-    // 3. Enforce 0 node:* imports across src/, dist/ and the transitive runtime graphs.
-    execFileSync(process.execPath, [resolve(pkgDir, 'scripts/check-no-node-imports.mjs')], {
-      cwd: pkgDir,
-      stdio: 'inherit',
-    });
-    for (const file of readdirSync(distDir)) {
-      if (!/\.[cm]?js$/.test(file)) continue;
-      const content = readFileSync(resolve(distDir, file), 'utf8');
-      if (/(?:from|import)\s*['"]node:/.test(content) || /require\(['"]node:/.test(content)) {
-        throw new Error(`Forbidden node:* import detected in Web-API pure artifact ${pkg.dir}/dist/${file}`);
-      }
-    }
-    console.log(`[build-packages] OK ${pkg.name} (tsc full emit + vendored core)`);
-    continue;
-  }
 
   // 1. Emit .d.ts declarations via tsc
   execFileSync(process.execPath, [tscBin, '-p', 'tsconfig.build.json', '--emitDeclarationOnly'], {

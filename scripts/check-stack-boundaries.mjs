@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Apache-2.0. Enforces package DAG, host neutrality, Web-API purity, exact spec pin,
-// exact internal versions, canonical Apache-2.0 LICENSE + NOTICE and copyleft-free runtime deps.
+// exact internal versions, canonical Apache-2.0 LICENSE + NOTICE, copyleft-free runtime
+// deps and the Time/Trust frontier: @verared/gerarion-time belongs exclusively to
+// verared/gerarion and is consumed here only as an exact-pinned external dependency.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
@@ -13,8 +15,10 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
+// The 8 blind-trust packages of Vera Trust Stack. The deterministic-time axis
+// (@verared/gerarion-time) lives exclusively in verared/gerarion and must NEVER
+// reappear as a workspace package here (M-07b frontier).
 const EXPECTED_PACKAGES = new Map([
-  ['gerarion-time', { name: '@verared/gerarion-time', layer: 0 }],
   ['net', { name: '@verared/net', layer: 0 }],
   ['apw-resolver', { name: '@verared/apw', layer: 1 }],
   ['ltp-engine', { name: '@verared/local-trust', layer: 1 }],
@@ -26,6 +30,16 @@ const EXPECTED_PACKAGES = new Map([
 ]);
 
 const NAME_TO_DIR = new Map([...EXPECTED_PACKAGES.entries()].map(([dir, m]) => [m.name, dir]));
+
+// Time/Trust frontier (M-07b): packages/ must contain exactly the 8 trust packages.
+// Fail closed if anyone reintroduces packages/gerarion-time (or any other dir).
+for (const entry of readdirSync(resolve(root, 'packages'), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  if (!EXPECTED_PACKAGES.has(entry.name)) {
+    fail(`Unexpected packages/${entry.name}: the stack ships exactly the 8 trust packages; ` +
+      `@verared/gerarion-time belongs to verared/gerarion and is consumed as an exact-pinned external dependency`);
+  }
+}
 
 function walk(dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -119,18 +133,25 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
   if (pin && pkg.veraredSpecCommit !== pin.commit) {
     fail(`packages/${dir}/package.json veraredSpecCommit ${pkg.veraredSpecCommit} != SPEC-PIN.json commit ${pin.commit}`);
   }
-  // Gate (b): internal @verared/* dependencies must be pinned to the exact root version (no ^, ~, ranges).
+  // Gate (b): workspace @verared/* dependencies must be pinned to the exact root
+  // version; external @verared/* dependencies (e.g. @verared/gerarion-time from
+  // verared/gerarion) must be exact pins too — no ^, ~ or ranges anywhere.
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
     for (const [dep, constraint] of Object.entries(pkg[field] ?? {})) {
-      if (dep.startsWith('@verared/') && constraint !== rootPkg.version) {
-        fail(`packages/${dir}/package.json ${field} ${dep}@${constraint} must be exactly ${rootPkg.version}`);
+      if (!dep.startsWith('@verared/')) continue;
+      if (NAME_TO_DIR.has(dep)) {
+        if (constraint !== rootPkg.version) {
+          fail(`packages/${dir}/package.json ${field} ${dep}@${constraint} must be exactly ${rootPkg.version}`);
+        }
+      } else if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[\da-zA-Z-]+(?:\.[\da-zA-Z-]+)*)?$/.test(constraint)) {
+        fail(`packages/${dir}/package.json ${field} external ${dep}@${constraint} must be an exact pin (no ^, ~ or ranges)`);
       }
     }
   }
   // Gate (c): no copyleft (GPL/AGPL/LGPL) runtime dependency, checked against installed manifests.
   for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
     for (const dep of Object.keys(pkg[field] ?? {})) {
-      if (dep.startsWith('@verared/')) continue; // workspace packages are license-checked above
+      if (NAME_TO_DIR.has(dep)) continue; // workspace packages are license-checked above
       let dir2 = pkgDir;
       let manifest = null;
       while (true) {
@@ -175,7 +196,7 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
       if (spec.includes('/packages/') || /(?:\.\.\/)+[^/]+\/src\//.test(spec)) {
         fail(`Deep packages/*/src/ import in ${rel}: ${spec}`);
       }
-      if ((dir === 'net' || dir === 'gerarion-time' || dir === 'apw-resolver' || (dir === 'ltp-engine' && rel.includes('/temporal/'))) && isNodeImport(spec)) {
+      if ((dir === 'net' || dir === 'apw-resolver' || (dir === 'ltp-engine' && rel.includes('/temporal/'))) && isNodeImport(spec)) {
         fail(`Forbidden node:* import in Web-API pure ${meta.name} surface (${rel}): ${spec}`);
       }
       const pkgBase = spec.startsWith('@verared/') ? spec.split('/').slice(0, 2).join('/') : null;
@@ -274,4 +295,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`[check-stack-boundaries] OK — ${EXPECTED_PACKAGES.size} Apache-2.0 packages, exact versions + spec traceability, DAG, host neutrality, Web-API graphs, canonical LICENSE + NOTICE, copyleft-free runtime deps, exact SPEC-PIN.`);
+console.log(`[check-stack-boundaries] OK — ${EXPECTED_PACKAGES.size} Apache-2.0 trust packages, Time/Trust frontier (gerarion-time external, exact-pinned), exact versions + spec traceability, DAG, host neutrality, Web-API graphs, canonical LICENSE + NOTICE, copyleft-free runtime deps, exact SPEC-PIN.`);
