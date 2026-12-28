@@ -5,7 +5,8 @@ export const registry = 'https://registry.npmjs.org';
 
 // Paquetes @verared/* externos publicados desde OTROS repos (no son paquetes
 // workspace de este monorepo y no se publican en este release).
-const EXTERNAL_VERARED = new Set(['@verared/gerarion-time']);
+// (Ninguno actualmente: @verared/gerarion-time se absorbió como workspace en M-07.)
+const EXTERNAL_VERARED = new Set([]);
 
 export function npmReleasePlan() {
   const { version, packages } = releaseVersion();
@@ -13,7 +14,7 @@ export function npmReleasePlan() {
     const manifest = JSON.parse(readFileSync(new URL(`../packages/${dir}/package.json`, import.meta.url), 'utf8'));
     return [manifest.name, manifest];
   }));
-  const ordered = ['net', 'apw', 'local-trust', 'reputation', 'trust-layer', 'cloud-images', 'identity-atproto', 'cli'];
+  const ordered = ['net', 'gerarion-time', 'apw', 'local-trust', 'reputation', 'trust-layer', 'cloud-images', 'identity-atproto', 'cli'];
   const seen = new Set();
   const plan = ordered.map((shortName) => {
     const name = `@verared/${shortName}`;

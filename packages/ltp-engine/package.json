@@ -1,6 +1,7 @@
 {
   "name": "@verared/local-trust",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "Deterministic Local Trust Protocol acquisition and verification engine for identity-only APW proof packages (G2/G3).",
   "type": "module",
   "license": "Apache-2.0",
@@ -26,14 +27,15 @@
   "files": [
     "dist",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/apw": "0.2.0",
-    "@verared/net": "0.2.0",
+    "@verared/apw": "0.2.1",
+    "@verared/net": "0.2.1",
     "canonicalize": "^2.0.0"
   }
 }

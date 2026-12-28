@@ -12,8 +12,8 @@ const dryRun = mode === '--dry-run' && input === undefined;
 if (!dryRun && !(mode === '--assets' && input && extra.length === 0)) {
   throw new Error('Usage: node scripts/publish-npm.mjs --dry-run | --assets <verified-tarball-directory>');
 }
-if (!dryRun && (process.env.GITHUB_ACTIONS !== 'true' || !process.env.NODE_AUTH_TOKEN)) {
-  throw new Error('Publication requires GitHub Actions and NODE_AUTH_TOKEN');
+if (!dryRun && (process.env.GITHUB_ACTIONS !== 'true')) {
+  throw new Error('Publication requires GitHub Actions with OIDC Trusted Publishing (id-token: write); no static NPM_TOKEN is used');
 }
 
 const plan = npmReleasePlan();

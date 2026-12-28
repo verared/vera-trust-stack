@@ -1,6 +1,7 @@
 {
   "name": "@verared/reputation",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "Deterministic G4 SVRI reputation engine: projection, eligibility, and static REP-01..REP-11 vector evaluator.",
   "type": "module",
   "license": "Apache-2.0",
@@ -22,6 +23,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "engines": {

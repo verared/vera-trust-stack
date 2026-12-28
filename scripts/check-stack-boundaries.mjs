@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// Apache-2.0. Enforces package DAG, host neutrality, Web-API purity and the exact spec pin.
+// Apache-2.0. Enforces package DAG, host neutrality, Web-API purity, exact spec pin,
+// exact internal versions, canonical Apache-2.0 LICENSE + NOTICE and copyleft-free runtime deps.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
 import { relative, resolve } from 'node:path';
@@ -12,6 +14,7 @@ const failures = [];
 const fail = (msg) => failures.push(msg);
 
 const EXPECTED_PACKAGES = new Map([
+  ['gerarion-time', { name: '@verared/gerarion-time', layer: 0 }],
   ['net', { name: '@verared/net', layer: 0 }],
   ['apw-resolver', { name: '@verared/apw', layer: 1 }],
   ['ltp-engine', { name: '@verared/local-trust', layer: 1 }],
@@ -34,10 +37,41 @@ function walk(dir, out = []) {
   return out;
 }
 
-// 1. Root & package Apache-2.0 licenses + LICENSE files
+// Full-package walk (every file type, including tests and docs) for host-coupling scans.
+function walkAll(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', 'dist', '.git'].includes(e.name)) continue;
+    const full = resolve(dir, e.name);
+    if (e.isDirectory()) walkAll(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+// 1. Root & package Apache-2.0 licenses + LICENSE/NOTICE files
 const rootPkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 if (rootPkg.license !== 'Apache-2.0') fail(`Root package.json license must be Apache-2.0, got ${rootPkg.license}`);
-if (!existsSync(resolve(root, 'LICENSE'))) fail('Missing root LICENSE file');
+const rootLicensePath = resolve(root, 'LICENSE');
+if (!existsSync(rootLicensePath)) fail('Missing root LICENSE file');
+else {
+  // Gate (c): the root LICENSE must be the byte-exact canonical Apache License 2.0
+  // text (https://www.apache.org/licenses/LICENSE-2.0.txt), so GitHub classifies it
+  // as Apache-2.0 and not "Other".
+  const CANONICAL_APACHE_2_0_SHA256 = 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30';
+  const actual = createHash('sha256').update(readFileSync(rootLicensePath)).digest('hex');
+  if (actual !== CANONICAL_APACHE_2_0_SHA256) {
+    fail(`Root LICENSE is not the canonical Apache License 2.0 text (sha256 ${actual})`);
+  }
+}
+const rootNoticePath = resolve(root, 'NOTICE');
+if (!existsSync(rootNoticePath) || readFileSync(rootNoticePath, 'utf8').trim().length === 0) {
+  fail('Missing or empty root NOTICE file');
+}
+
+// Read the spec pin up front: package manifests must trace back to it (Gate b transitive).
+const pinPath = resolve(root, 'SPEC-PIN.json');
+const pin = existsSync(pinPath) ? JSON.parse(readFileSync(pinPath, 'utf8')) : null;
+if (!pin) fail('Missing SPEC-PIN.json');
 
 const adj = new Map([...EXPECTED_PACKAGES.keys()].map((d) => [d, new Set()]));
 const forbiddenHost = /portaless|sqlite-driver|better-sqlite3/i;
@@ -77,9 +111,59 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
   const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
   if (pkg.name !== meta.name) fail(`packages/${dir}/package.json name must be ${meta.name}, got ${pkg.name}`);
   if (pkg.license !== 'Apache-2.0') fail(`packages/${dir}/package.json license must be Apache-2.0, got ${pkg.license}`);
+  // Gate (b): every package version must match the root version exactly.
+  if (pkg.version !== rootPkg.version) {
+    fail(`packages/${dir}/package.json version ${pkg.version} != root version ${rootPkg.version}`);
+  }
+  // Gate (b) transitive traceability: veraredSpecCommit must equal the SPEC-PIN commit.
+  if (pin && pkg.veraredSpecCommit !== pin.commit) {
+    fail(`packages/${dir}/package.json veraredSpecCommit ${pkg.veraredSpecCommit} != SPEC-PIN.json commit ${pin.commit}`);
+  }
+  // Gate (b): internal @verared/* dependencies must be pinned to the exact root version (no ^, ~, ranges).
+  for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const [dep, constraint] of Object.entries(pkg[field] ?? {})) {
+      if (dep.startsWith('@verared/') && constraint !== rootPkg.version) {
+        fail(`packages/${dir}/package.json ${field} ${dep}@${constraint} must be exactly ${rootPkg.version}`);
+      }
+    }
+  }
+  // Gate (c): no copyleft (GPL/AGPL/LGPL) runtime dependency, checked against installed manifests.
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const dep of Object.keys(pkg[field] ?? {})) {
+      if (dep.startsWith('@verared/')) continue; // workspace packages are license-checked above
+      let dir2 = pkgDir;
+      let manifest = null;
+      while (true) {
+        const candidate = resolve(dir2, 'node_modules', dep, 'package.json');
+        if (existsSync(candidate)) { manifest = JSON.parse(readFileSync(candidate, 'utf8')); break; }
+        const parent = resolve(dir2, '..');
+        if (parent === dir2) break;
+        dir2 = parent;
+      }
+      if (!manifest) fail(`packages/${dir}: runtime dependency ${dep} is not installed; cannot audit its license`);
+      else {
+        const lic = Array.isArray(manifest.licenses) ? manifest.licenses.map((l) => l.type ?? l).join(' ') :
+          (typeof manifest.license === 'object' ? manifest.license.type : manifest.license) ?? '';
+        if (/GPL/i.test(String(lic))) {
+          fail(`packages/${dir}: copyleft runtime dependency ${dep} (license: ${lic})`);
+        }
+      }
+    }
+  }
+  // Gate (c): every package ships a non-empty NOTICE.
+  const noticePath = resolve(pkgDir, 'NOTICE');
+  if (!existsSync(noticePath) || readFileSync(noticePath, 'utf8').trim().length === 0) {
+    fail(`Missing or empty packages/${dir}/NOTICE`);
+  }
 
   if (forbiddenHost.test(readFileSync(pkgJsonPath, 'utf8'))) {
     fail(`Forbidden host reference in packages/${dir}/package.json`);
+  }
+  // Gate (b): no portaless coupling anywhere in the package (sources, tests, scripts, docs).
+  for (const f of walkAll(pkgDir)) {
+    if (forbiddenHost.test(readFileSync(f, 'utf8'))) {
+      fail(`Forbidden host reference in ${relative(root, f).replaceAll('\\\\', '/')}`);
+    }
   }
 
   const files = walk(resolve(pkgDir, 'src'));
@@ -91,7 +175,7 @@ for (const [dir, meta] of EXPECTED_PACKAGES) {
       if (spec.includes('/packages/') || /(?:\.\.\/)+[^/]+\/src\//.test(spec)) {
         fail(`Deep packages/*/src/ import in ${rel}: ${spec}`);
       }
-      if ((dir === 'net' || dir === 'apw-resolver' || (dir === 'ltp-engine' && rel.includes('/temporal/'))) && isNodeImport(spec)) {
+      if ((dir === 'net' || dir === 'gerarion-time' || dir === 'apw-resolver' || (dir === 'ltp-engine' && rel.includes('/temporal/'))) && isNodeImport(spec)) {
         fail(`Forbidden node:* import in Web-API pure ${meta.name} surface (${rel}): ${spec}`);
       }
       const pkgBase = spec.startsWith('@verared/') ? spec.split('/').slice(0, 2).join('/') : null;
@@ -159,12 +243,8 @@ for (const node of adj.keys()) {
   if (!state.get(node)) dfs(node, [node]);
 }
 
-// 4. Verify SPEC-PIN.json
-const pinPath = resolve(root, 'SPEC-PIN.json');
-if (!existsSync(pinPath)) {
-  fail('Missing SPEC-PIN.json');
-} else {
-  const pin = JSON.parse(readFileSync(pinPath, 'utf8'));
+// 4. Verify SPEC-PIN.json (format + exact pin + normative digests)
+if (pin) {
   const expectedDigests = {
     schemaBundleDigest: '2-OWDPkYHe3A_DYyUbSsE5t1jFRyNxNM6DnVml-Tp7w',
     originalCorpusDigest: 'fbc9_xl0gKJlfH7JCslUsoOgHoQNrFuVRGdyPKEme0U',
@@ -172,8 +252,14 @@ if (!existsSync(pinPath)) {
     corpusDigest: 'wNQ9gG2BPs8JO1wPsiPgoz265juDT-TCjuGMbTzSYXA',
     numericExtensionDigest: 'RLmrcBc3SjFN1Mephzw6y7h3N5_mzKN9oLxLRkTZH1g',
   };
-  if (pin.commit !== '7787966a38fb08ceb509df295ee814ba93af4dec') fail('SPEC-PIN.json commit mismatch');
-  if (pin.tarball?.sha256 !== 'a7f1580d3690a4cfe1b33b5267c8a98cc199dbd183579ab6b42c0f4418a18ef5') {
+  if (typeof pin.commit !== 'string' || !/^[0-9a-f]{40}$/.test(pin.commit)) fail('SPEC-PIN.json commit must be 40 hex chars');
+  if (typeof pin.tag !== 'string' || pin.tag.length === 0) fail('SPEC-PIN.json tag must be a non-empty string');
+  if (typeof pin.tarball?.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(pin.tarball.sha256)) {
+    fail('SPEC-PIN.json tarball.sha256 must be 64 hex chars');
+  }
+  if (pin.commit !== 'd6089f58924f53b1244734cdfbf234409f789726') fail('SPEC-PIN.json commit mismatch');
+  if (pin.tag !== 'v0.2.1') fail('SPEC-PIN.json tag mismatch');
+  if (pin.tarball?.sha256 !== '5f890a056a6d7c88a427e922374d92d391f86560ce03df19685dcdc88f2a1f15') {
     fail('SPEC-PIN.json tarball SHA-256 mismatch');
   }
   if (Object.keys(pin.digests ?? {}).length !== Object.keys(expectedDigests).length) fail('SPEC-PIN.json digest set mismatch');
@@ -188,4 +274,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`[check-stack-boundaries] OK — ${EXPECTED_PACKAGES.size} Apache-2.0 packages, DAG, host neutrality, Web-API graphs, exact SPEC-PIN.`);
+console.log(`[check-stack-boundaries] OK — ${EXPECTED_PACKAGES.size} Apache-2.0 packages, exact versions + spec traceability, DAG, host neutrality, Web-API graphs, canonical LICENSE + NOTICE, copyleft-free runtime deps, exact SPEC-PIN.`);

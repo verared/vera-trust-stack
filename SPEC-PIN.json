@@ -1,13 +1,13 @@
 {
   "repository": "https://github.com/verared/vera-trust-spec",
   "package": "@verared/spec",
-  "version": "0.1.0-draft.1",
-  "tag": "v0.1.0-draft.1",
-  "commit": "7787966a38fb08ceb509df295ee814ba93af4dec",
+  "version": "0.2.1",
+  "tag": "v0.2.1",
+  "commit": "d6089f58924f53b1244734cdfbf234409f789726",
   "tarball": {
-    "filename": "verared-spec-0.1.0-draft.1.tgz",
-    "sha256": "a7f1580d3690a4cfe1b33b5267c8a98cc199dbd183579ab6b42c0f4418a18ef5",
-    "releaseUrl": "https://github.com/verared/vera-trust-spec/releases/download/v0.1.0-draft.1/verared-spec-0.1.0-draft.1.tgz"
+    "filename": "verared-spec-0.2.1.tgz",
+    "sha256": "5f890a056a6d7c88a427e922374d92d391f86560ce03df19685dcdc88f2a1f15",
+    "releaseUrl": "https://github.com/verared/vera-trust-spec/releases/download/v0.2.1/verared-spec-0.2.1.tgz"
   },
   "digests": {
     "schemaBundleDigest": "2-OWDPkYHe3A_DYyUbSsE5t1jFRyNxNM6DnVml-Tp7w",
