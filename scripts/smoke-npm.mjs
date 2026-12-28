@@ -21,7 +21,17 @@ try {
   const expected = new Map(plan.map((pkg) => [pkg.name, pkg.version]));
   for (const [key, info] of Object.entries(packages)) {
     const name = key.match(/(?:^|\/)node_modules\/(@verared\/[^/]+)$/)?.[1];
-    if (name && (info.version !== expected.get(name) || info.link || new URL(info.resolved).origin !== registry)) {
+    if (!name) continue;
+    // Every @verared/* package in the consumer must come from the registry (never a
+    // link or another origin). Release-plan packages must match the plan version
+    // exactly; external @verared/* dependencies (e.g. @verared/gerarion-time, owned
+    // by verared/gerarion — Time/Trust frontier) are allowed at their own pinned
+    // version as long as they resolve from the registry.
+    if (info.link || new URL(info.resolved).origin !== registry) {
+      throw new Error(`Invalid registry resolution: ${key}`);
+    }
+    const expectedVersion = expected.get(name);
+    if (expectedVersion !== undefined && info.version !== expectedVersion) {
       throw new Error(`Invalid registry resolution: ${key}`);
     }
   }
