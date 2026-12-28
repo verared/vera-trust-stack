@@ -1,6 +1,6 @@
 {
   "name": "@verared/net",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "Neutral network safety, SSRF/DNS-rebinding guards, egress budgets, and client-IP trust rules (Web-API pure, L0-net).",
   "type": "module",

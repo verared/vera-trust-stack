@@ -31,11 +31,10 @@ APW resolves domain-backed identities and verifies signed artifacts and history.
 
 Host applications supply ingress, persistence, policy and settlement adapters. Web Bot Auth can authenticate a signed automated reader; content policies express `allow`, `block` or `charge` for AI input. Search and training preferences are cooperative signals. The libraries provide verification and policy primitives; the host decides how to enforce them and expose public or governed responses.
 
-## Packages (`0.2.1`)
+## Packages (`0.2.2`)
 
 | Layer | Package | Public entrypoints | Purpose | Runtime |
 |---|---|---|---|---|
-| **L0-temporal** | [`@verared/gerarion-time`](./packages/gerarion-time) | `.` | Deterministic Gerarion temporal core (GUS/TCJ) and offline GST v2 receipt verification | Web APIs; no `node:*` imports |
 | **L0-net** | [`@verared/net`](./packages/net) | `.` | Bounded fetch, trusted-ingress helpers and egress budgets | Web APIs; no `node:*` imports |
 | **L1** | [`@verared/apw`](./packages/apw-resolver) | `.`, `./full`, `./resolver`, `./did-apw`, `./scoring`, `./federation`, `./temporal` | Identity, signed history and opt-in temporal diagnostics | Node 24 baseline; Web APIs without `node:*` imports |
 | **L1** | [`@verared/local-trust`](./packages/ltp-engine) | `.`, `./temporal` | Bounded identity proof verification and separate opt-in temporal diagnostics | Core: Node-only; `./temporal`: portable Web APIs |
@@ -45,7 +44,9 @@ Host applications supply ingress, persistence, policy and settlement adapters. W
 | **L2** | [`@verared/identity-atproto`](./packages/identity-atproto) | `.` | AT Protocol identity resolution and links to APW evidence | Node 24 baseline |
 | **L2** | [`@verared/cli`](./packages/cli) | `.`; `verared` binary | Verify an APW identity binding or run specification vectors | Node-only |
 
-All **9 packages and 23 public entrypoints** ship ESM and TypeScript declarations checked with strict `NodeNext`. See the [runtime smoke script](./scripts/smoke-runtimes.mjs) for the current tested surfaces; the [v0.1 runtime matrix](./docs/RUNTIME-PARITY.md) records the earlier baseline. See [CHANGELOG.md](./CHANGELOG.md).
+All **8 packages and 22 public entrypoints** ship ESM and TypeScript declarations checked with strict `NodeNext`. See the [runtime smoke script](./scripts/smoke-runtimes.mjs) for the current tested surfaces; the [v0.1 runtime matrix](./docs/RUNTIME-PARITY.md) records the earlier baseline. See [CHANGELOG.md](./CHANGELOG.md).
+
+> **Time/Trust frontier (M-07b):** the deterministic-time axis (`@verared/gerarion-time`, GUS/TCJ core and offline GST v2 receipt verification) belongs exclusively to [`verared/gerarion`](https://github.com/verared/gerarion), which publishes it to npm via its own OIDC workflow. This repository ships only the 8 blind-trust packages above and consumes `@verared/gerarion-time` as an external dependency pinned to the exact version `0.2.0` (no `^`, no `~`). The boundary gate in [`scripts/check-stack-boundaries.mjs`](./scripts/check-stack-boundaries.mjs) fails closed if `packages/gerarion-time` is ever reintroduced here.
 
 ---
 
@@ -143,7 +144,7 @@ content-hash status is `match`. The CLI supports
 `verared temporal <bundle.json> [--json]`; run
 `node examples/temporal-standalone/index.mjs` for complete offline sealed/anchored
 fixtures with caller-supplied roots, pinned TCJ table, policy and evaluation time.
-Adapters use `@verared/gerarion-time@0.2.1` (exact pin) via its root export (APW directly,
+Adapters use `@verared/gerarion-time@0.2.0` — an **external, exactly-pinned** dependency published from [`verared/gerarion`](https://github.com/verared/gerarion) — via its root export (APW directly,
 local-trust through APW); hybrid support uses `@noble/post-quantum ^0.7.1`.
 
 ### Temporal limits and runtime boundary

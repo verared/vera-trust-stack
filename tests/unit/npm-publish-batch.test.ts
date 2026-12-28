@@ -8,7 +8,7 @@ import { publishPackage, waitUntilPublished } from '../../scripts/npm-propagatio
 afterEach(() => vi.useRealTimers());
 
 const plan = npmReleasePlan();
-const order = ['net', 'gerarion-time', 'apw', 'local-trust', 'reputation', 'trust-layer', 'cloud-images', 'identity-atproto', 'cli'];
+const order = ['net', 'apw', 'local-trust', 'reputation', 'trust-layer', 'cloud-images', 'identity-atproto', 'cli'];
 const absent = () => new Response('{}', { status: 404 });
 function deferred() {
   let resolve!: () => void;
@@ -16,7 +16,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-it('publishes all nine in dependency order, then starts every final wait concurrently', async () => {
+it('publishes all eight in dependency order, then starts every final wait concurrently', async () => {
   expect(plan.map(({ name }) => name)).toEqual(order.map((name) => `@verared/${name}`));
   const firstPublish = deferred();
   const visibility = plan.map(deferred);
@@ -36,7 +36,7 @@ it('publishes all nine in dependency order, then starts every final wait concurr
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(wait).not.toHaveBeenCalled();
   firstPublish.resolve();
-  await vi.waitFor(() => expect(wait).toHaveBeenCalledTimes(9));
+  await vi.waitFor(() => expect(wait).toHaveBeenCalledTimes(8));
   expect(events).toEqual([
     ...plan.map(({ name }) => `publish:${name}`), ...plan.map(({ name }) => `wait:${name}`),
   ]);
@@ -82,14 +82,13 @@ it.each([
 
 it('aborts at a failed publication without publishing dependents or reporting visibility', async () => {
   const npm = vi.fn().mockResolvedValue({ stdout: '', stderr: '' });
-  npm.mockResolvedValueOnce({ stdout: '', stderr: '' }).mockResolvedValueOnce({ stdout: '', stderr: '' })
-    .mockRejectedValueOnce(new Error('exit code 9'));
+  npm.mockResolvedValueOnce({ stdout: '', stderr: '' }).mockRejectedValueOnce(new Error('exit code 9'));
   const wait = vi.fn();
   const log = vi.fn();
   await expect(publishBatch(plan, '/assets', {
     fetch: async () => absent(), publish: (name, version, args) => publishPackage(name, version, args, { npm }), wait, log,
-  })).rejects.toThrow(`Batch publication failed for @verared/apw@${plan[2].version}`);
-  expect(npm).toHaveBeenCalledTimes(3);
+  })).rejects.toThrow(`Batch publication failed for @verared/apw@${plan[1].version}`);
+  expect(npm).toHaveBeenCalledTimes(2);
   expect(wait).not.toHaveBeenCalled();
   expect(log).not.toHaveBeenCalled();
 });
@@ -107,7 +106,7 @@ it('fails the complete batch when one exact version never propagates within 300 
       ...options, npm, now: () => Date.now(), pause: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     }),
   });
-  const rejected = expect(batch).rejects.toThrow(`@verared/local-trust@${plan[3].version}`);
+  const rejected = expect(batch).rejects.toThrow(`@verared/local-trust@${plan[2].version}`);
   await vi.advanceTimersByTimeAsync(300_000);
   await rejected;
   expect(log).not.toHaveBeenCalled();

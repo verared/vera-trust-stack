@@ -17,7 +17,10 @@ See https://github.com/verared/vera-trust-spec and SPEC-PIN.json in this
 repository for the exact pinned tag, commit, tarball URL and SHA-256 digest.
 
 Third-party attribution:
-@verared/gerarion-time embeds a verbatim deterministic temporal core vendored
-from verared/gerarion (dual-licensed MIT OR Apache-2.0) and verifies ML-DSA
-signatures using @noble/post-quantum (MIT). See packages/gerarion-time/NOTICE
-for its package-specific attribution.
+@verared/gerarion-time is consumed as an external, exactly-pinned dependency
+(version 0.2.0) published from verared/gerarion
+(https://github.com/verared/gerarion, Apache-2.0), which owns the
+deterministic-time axis. That package embeds a verbatim deterministic temporal
+core from verared/gerarion (dual-licensed MIT OR Apache-2.0) and verifies
+ML-DSA signatures using @noble/post-quantum (MIT); see its own NOTICE inside
+the @verared/gerarion-time npm tarball for package-specific attribution.

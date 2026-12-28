@@ -1,6 +1,6 @@
 {
   "name": "@verared/identity-atproto",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "AT Protocol handle/DID resolution (did:plc/did:web) and optional APW reputation bridge.",
   "type": "module",
@@ -30,6 +30,6 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/apw": "0.2.1"
+    "@verared/apw": "0.2.2"
   }
 }

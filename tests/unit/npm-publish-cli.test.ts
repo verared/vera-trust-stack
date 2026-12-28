@@ -58,7 +58,7 @@ function events() {
   return readFileSync(join(dir, 'events'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
 
-it('uses the workflow CLI to publish nine sequential subprocesses before registry visibility checks', () => {
+it('uses the workflow CLI to publish eight sequential subprocesses before registry visibility checks', () => {
   const result = run();
   expect(result.error).toBeUndefined();
   expect(result.status, result.stderr).toBe(0);
@@ -73,9 +73,9 @@ it('exits nonzero on a real failed publish subprocess and never publishes its de
   const result = run({ TEST_PUBLISH_FAIL: 'verared-local-trust-' });
   expect(result.error).toBeUndefined();
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain(`@verared/local-trust@${plan[3].version}`);
+  expect(result.stderr).toContain(`@verared/local-trust@${plan[2].version}`);
   expect(result.stderr).toContain('publication denied');
-  expect(events()).toHaveLength(4);
+  expect(events()).toHaveLength(3);
   expect(events().every(([command]) => command === 'publish')).toBe(true);
   expect(result.stdout).not.toContain('[visible]');
 });
