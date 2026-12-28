@@ -4,7 +4,7 @@ Open-source TypeScript/ESM reference implementation of the **Vera Trust Stack** 
 
 - **Author:** Gerardo Loyola
 - **License:** [Apache-2.0](./LICENSE) (every package includes its own `LICENSE` file)
-- **Pinned Specification:** [`SPEC-PIN.json`](./SPEC-PIN.json) → [`verared/vera-trust-spec`](https://github.com/verared/vera-trust-spec) (`v0.1.0-draft.1`, commit `7787966a38fb08ceb509df295ee814ba93af4dec`, G1 corpus digest `wNQ9gG2BPs8JO1wPsiPgoz265juDT-TCjuGMbTzSYXA`)
+- **Pinned Specification:** [`SPEC-PIN.json`](./SPEC-PIN.json) → [`verared/vera-trust-spec`](https://github.com/verared/vera-trust-spec) (`v0.2.1`, commit `d6089f58924f53b1244734cdfbf234409f789726`, G1 corpus digest `wNQ9gG2BPs8JO1wPsiPgoz265juDT-TCjuGMbTzSYXA`)
 - **Roadmap:** [Implementation and compatibility milestones](./ROADMAP.md)
 - **Vision:** [Portable identity and independent verification](https://github.com/verared/vera-trust-spec/blob/main/VISION.md)
 - **Migration history:** [Host-neutral contracts introduced before v0.1.0](./docs/MIGRATION-v0.1.0-alpha.2.md)
@@ -20,7 +20,7 @@ The specification and reference implementation are independent of consumer hosts
 
 | Repository | License | Responsibility |
 |---|---|---|
-| [`verared/vera-trust-spec`](https://github.com/verared/vera-trust-spec) | CC BY 4.0 | Specification, schemas, and test vectors |
+| [`verared/vera-trust-spec`](https://github.com/verared/vera-trust-spec) | CC BY 4.0 (prose) / CC0-1.0 (schemas, vectors, roots) | Specification, schemas, and test vectors |
 | [`verared/vera-trust-stack`](https://github.com/verared/vera-trust-stack) | Apache-2.0 | TypeScript reference implementation |
 
 ---
@@ -31,10 +31,11 @@ APW resolves domain-backed identities and verifies signed artifacts and history.
 
 Host applications supply ingress, persistence, policy and settlement adapters. Web Bot Auth can authenticate a signed automated reader; content policies express `allow`, `block` or `charge` for AI input. Search and training preferences are cooperative signals. The libraries provide verification and policy primitives; the host decides how to enforce them and expose public or governed responses.
 
-## Packages (`0.2.0` release candidate)
+## Packages (`0.2.1`)
 
 | Layer | Package | Public entrypoints | Purpose | Runtime |
 |---|---|---|---|---|
+| **L0-temporal** | [`@verared/gerarion-time`](./packages/gerarion-time) | `.` | Deterministic Gerarion temporal core (GUS/TCJ) and offline GST v2 receipt verification | Web APIs; no `node:*` imports |
 | **L0-net** | [`@verared/net`](./packages/net) | `.` | Bounded fetch, trusted-ingress helpers and egress budgets | Web APIs; no `node:*` imports |
 | **L1** | [`@verared/apw`](./packages/apw-resolver) | `.`, `./full`, `./resolver`, `./did-apw`, `./scoring`, `./federation`, `./temporal` | Identity, signed history and opt-in temporal diagnostics | Node 24 baseline; Web APIs without `node:*` imports |
 | **L1** | [`@verared/local-trust`](./packages/ltp-engine) | `.`, `./temporal` | Bounded identity proof verification and separate opt-in temporal diagnostics | Core: Node-only; `./temporal`: portable Web APIs |
@@ -44,7 +45,7 @@ Host applications supply ingress, persistence, policy and settlement adapters. W
 | **L2** | [`@verared/identity-atproto`](./packages/identity-atproto) | `.` | AT Protocol identity resolution and links to APW evidence | Node 24 baseline |
 | **L2** | [`@verared/cli`](./packages/cli) | `.`; `verared` binary | Verify an APW identity binding or run specification vectors | Node-only |
 
-All **8 packages and 22 public entrypoints** ship ESM and TypeScript declarations checked with strict `NodeNext`. See the [runtime smoke script](./scripts/smoke-runtimes.mjs) for the current tested surfaces; the [v0.1 runtime matrix](./docs/RUNTIME-PARITY.md) records the earlier baseline. This branch prepares v0.2.0; it does not claim that the tag or npm publication already exists. See [CHANGELOG.md](./CHANGELOG.md).
+All **9 packages and 23 public entrypoints** ship ESM and TypeScript declarations checked with strict `NodeNext`. See the [runtime smoke script](./scripts/smoke-runtimes.mjs) for the current tested surfaces; the [v0.1 runtime matrix](./docs/RUNTIME-PARITY.md) records the earlier baseline. See [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 
@@ -142,7 +143,7 @@ content-hash status is `match`. The CLI supports
 `verared temporal <bundle.json> [--json]`; run
 `node examples/temporal-standalone/index.mjs` for complete offline sealed/anchored
 fixtures with caller-supplied roots, pinned TCJ table, policy and evaluation time.
-Adapters use `@verared/gerarion-time@^0.2.0` via its root export (APW directly,
+Adapters use `@verared/gerarion-time@0.2.1` (exact pin) via its root export (APW directly,
 local-trust through APW); hybrid support uses `@noble/post-quantum ^0.7.1`.
 
 ### Temporal limits and runtime boundary

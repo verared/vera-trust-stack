@@ -58,24 +58,24 @@ function events() {
   return readFileSync(join(dir, 'events'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
 }
 
-it('uses the workflow CLI to publish eight sequential subprocesses before registry visibility checks', () => {
+it('uses the workflow CLI to publish nine sequential subprocesses before registry visibility checks', () => {
   const result = run();
   expect(result.error).toBeUndefined();
   expect(result.status, result.stderr).toBe(0);
   const calls = events();
   expect(calls.map(([command]) => command)).toEqual([...plan.map(() => 'publish'), ...plan.map(() => 'view')]);
-  expect(calls.slice(0, 8).map((args) => args[1])).toEqual(plan.map(({ filename }) => join(dir, filename)));
-  expect(calls.slice(0, 8).every((args) => args.includes('--provenance') && args.at(-1) === 'latest')).toBe(true);
-  expect(result.stdout.match(/\[visible\]/g)).toHaveLength(8);
+  expect(calls.slice(0, plan.length).map((args) => args[1])).toEqual(plan.map(({ filename }) => join(dir, filename)));
+  expect(calls.slice(0, plan.length).every((args) => args.includes('--provenance') && args.at(-1) === 'latest')).toBe(true);
+  expect(result.stdout.match(/\[visible\]/g)).toHaveLength(plan.length);
 });
 
 it('exits nonzero on a real failed publish subprocess and never publishes its dependents', () => {
   const result = run({ TEST_PUBLISH_FAIL: 'verared-local-trust-' });
   expect(result.error).toBeUndefined();
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain(`@verared/local-trust@${plan[2].version}`);
+  expect(result.stderr).toContain(`@verared/local-trust@${plan[3].version}`);
   expect(result.stderr).toContain('publication denied');
-  expect(events()).toHaveLength(3);
+  expect(events()).toHaveLength(4);
   expect(events().every(([command]) => command === 'publish')).toBe(true);
   expect(result.stdout).not.toContain('[visible]');
 });
@@ -89,10 +89,10 @@ it('exits nonzero rather than accepting visibility after the propagation deadlin
   expect(result.stdout).not.toContain('[visible]');
 });
 
-it('preserves the GitHub Actions authentication requirement', () => {
-  const result = run({ NODE_AUTH_TOKEN: '' });
+it('preserves the GitHub Actions OIDC requirement (no static NPM_TOKEN)', () => {
+  const result = run({ GITHUB_ACTIONS: '' });
   expect(result.status).not.toBe(0);
-  expect(result.stderr).toContain('Publication requires GitHub Actions and NODE_AUTH_TOKEN');
+  expect(result.stderr).toContain('Publication requires GitHub Actions with OIDC Trusted Publishing');
 });
 
 it('rejects modified assets before any publication or visibility checks', () => {

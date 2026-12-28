@@ -1,0 +1,23 @@
+Vera Trust Stack
+Copyright 2026 Gerardo Loyola and Vera Trust Stack contributors
+
+This product includes software developed by the Vera Trust Stack contributors
+(https://github.com/verared/vera-trust-stack), licensed under the Apache
+License, Version 2.0 (Apache-2.0). The canonical license text ships as
+LICENSE in this repository and in every published @verared/* package.
+
+Specification attribution (CC BY 4.0):
+This product implements the Vera Trust specification published by
+verared/vera-trust-spec (npm package @verared/spec). The normative prose of
+that specification is licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0) by Gerardo Loyola and verared contributors; its
+machine-readable artifacts (JSON schemas, test vectors, trust roots) are
+dedicated to the public domain under CC0 1.0 Universal (CC0-1.0).
+See https://github.com/verared/vera-trust-spec and SPEC-PIN.json in this
+repository for the exact pinned tag, commit, tarball URL and SHA-256 digest.
+
+Third-party attribution:
+@verared/gerarion-time embeds a verbatim deterministic temporal core vendored
+from verared/gerarion (dual-licensed MIT OR Apache-2.0) and verifies ML-DSA
+signatures using @noble/post-quantum (MIT). See packages/gerarion-time/NOTICE
+for its package-specific attribution.

@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Validate tag and workspace versions
+      - name: Gate (a) — tag must equal root version and all 9 package versions
         id: version
         run: node scripts/release-version.mjs "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - name: Read pinned specification commit
@@ -42,21 +42,21 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run check:boundaries
-      - run: npm test -- --maxWorkers=2
+      - run: npm test
         env:
           VERARED_SPEC_DIR: ${{ github.workspace }}/.spec-pin-checkout/spec
       - run: npm run smoke:tarballs
         env:
           VERARED_SPEC_DIR: ${{ github.workspace }}/.spec-pin-checkout/spec
       - run: npm run smoke:types
-      - name: Pack and verify exactly eight tarballs
+      - name: Pack and verify exactly nine tarballs
         shell: bash
         run: |
           npm run pack:release -- "$RUNNER_TEMP/release-assets"
           cd "$RUNNER_TEMP/release-assets"
           tarballs=( *.tgz )
-          test "${#tarballs[@]}" = 8
-          test "$(wc -l < SHA256SUMS)" = 8
+          test "${#tarballs[@]}" = 9
+          test "$(wc -l < SHA256SUMS)" = 9
           diff <(printf '%s\n' "${tarballs[@]}" | sort) <(cut -d ' ' -f 3 SHA256SUMS | sort)
           sha256sum -c --strict SHA256SUMS
       - uses: actions/upload-artifact@v4
@@ -65,7 +65,7 @@ jobs:
           path: ${{ runner.temp }}/release-assets/
           if-no-files-found: error
 
-  publish:
+  github-release:
     needs: verify-and-pack
     runs-on: ubuntu-latest
     permissions:
@@ -75,55 +75,59 @@ jobs:
         with:
           name: release-assets
           path: release-assets
-      - name: Publish verified GitHub release
+      - name: Upload verified tarballs + SHA256SUMS to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PRERELEASE: ${{ needs.verify-and-pack.outputs.prerelease }}
         run: |
+          cd release-assets
           sha256sum -c --strict SHA256SUMS
-          options=(--verify-tag --generate-notes)
-          if [[ "$PRERELEASE" == true ]]; then options+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "${options[@]}" ./*.tgz ./SHA256SUMS
-        working-directory: release-assets
+          # The release may already exist (created without assets from a maintainer
+          # machine); create it only as a fallback. Assets are always uploaded from
+          # this CI job — never from a local VM (uploads.github.com rejects them).
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            options=(--verify-tag --generate-notes)
+            if [[ "$PRERELEASE" == true ]]; then options+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" "${options[@]}"
+          fi
+          gh release upload "$GITHUB_REF_NAME" ./*.tgz ./SHA256SUMS --clobber
+      - name: Fail-closed verification of the 10 release assets (9 .tgz + SHA256SUMS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd release-assets
+          expected=$(printf '%s\n' ./*.tgz ./SHA256SUMS | sed 's|^\./||' | sort)
+          actual=$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | sort)
+          if [[ "$expected" != "$actual" ]]; then
+            echo "Release asset mismatch:" >&2
+            diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") >&2
+            exit 1
+          fi
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name'
 
   publish-npm:
-    needs: [verify-and-pack, publish]
+    needs: github-release
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
-      - name: Check whether npm publication is configured
-        id: npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [[ -n "$NODE_AUTH_TOKEN" ]]; then
-            printf '%s\n' 'enabled=true' >> "$GITHUB_OUTPUT"
-          else
-            printf '%s\n' 'enabled=false' >> "$GITHUB_OUTPUT"
-            printf '%s\n' 'NPM_TOKEN is not configured; skipping npm publication and registry smoke.'
-          fi
       - uses: actions/checkout@v4
-        if: steps.npm.outputs.enabled == 'true'
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
-        if: steps.npm.outputs.enabled == 'true'
         with:
           node-version: '24'
-          registry-url: https://registry.npmjs.org
       - uses: actions/download-artifact@v4
-        if: steps.npm.outputs.enabled == 'true'
         with:
           name: release-assets
           path: release-assets
-      - name: Publish verified tarballs in dependency order
-        if: steps.npm.outputs.enabled == 'true'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Verify checksums before publishing
+        run: sha256sum -c --strict SHA256SUMS
+        working-directory: release-assets
+      - name: Publish verified tarballs in dependency order (OIDC Trusted Publishing, --provenance, no static NPM_TOKEN)
         run: node scripts/publish-npm.mjs --assets release-assets
       - name: Install public packages from the npm registry
-        if: steps.npm.outputs.enabled == 'true'
         run: npm run smoke:npm

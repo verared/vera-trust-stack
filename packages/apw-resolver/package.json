@@ -1,6 +1,7 @@
 {
   "name": "@verared/apw",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "Protocol APW resolver, did:apw identity/history verification, scoring primitives, and federation helpers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -46,14 +47,15 @@
   "files": [
     "dist",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/gerarion-time": "^0.2.0",
-    "@verared/net": "0.2.0",
+    "@verared/gerarion-time": "0.2.1",
+    "@verared/net": "0.2.1",
     "canonicalize": "^2.0.0"
   }
 }

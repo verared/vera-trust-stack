@@ -1,6 +1,7 @@
 {
   "name": "@verared/cloud-images",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "veraredSpecCommit": "d6089f58924f53b1244734cdfbf234409f789726",
   "description": "APW-signed image metadata sidecars, PNG chunk verification, and storage ports.",
   "type": "module",
   "license": "Apache-2.0",
@@ -28,14 +29,15 @@
   "files": [
     "dist",
     "LICENSE",
+    "NOTICE",
     "README.md"
   ],
   "engines": {
     "node": ">=24"
   },
   "dependencies": {
-    "@verared/apw": "0.2.0",
-    "@verared/gerarion-time": "^0.2.0",
-    "@verared/trust-layer": "0.2.0"
+    "@verared/apw": "0.2.1",
+    "@verared/gerarion-time": "0.2.1",
+    "@verared/trust-layer": "0.2.1"
   }
 }
